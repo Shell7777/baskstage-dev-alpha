@@ -1,0 +1,47 @@
+# Dockerfile.dev — Local development with hot-reload and debugger support
+#
+# Usage (via docker-compose):
+#   docker compose -f docker-compose.dev.yml up --build
+#
+# The source code is mounted as a volume from the host, so edits trigger hot-reload.
+# Node.js inspector runs on port 9229 — attach VS Code using .vscode/launch.json.
+
+FROM node:22-bookworm-slim
+
+ENV PYTHON=/usr/bin/python3
+ENV NODE_ENV=development
+# Allow debugger to accept connections from outside the container
+ENV NODE_OPTIONS="--inspect=0.0.0.0:9229 --no-node-snapshot"
+
+# Install system build dependencies (needed for native modules like better-sqlite3, isolate-vm)
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+      python3 \
+      g++ \
+      build-essential \
+      libsqlite3-dev \
+      curl && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Copy only package/lockfiles first to leverage Docker layer cache.
+# The actual source is mounted at runtime via docker-compose volume.
+COPY .yarnrc.yml ./
+COPY .yarn ./.yarn
+COPY package.json ./
+COPY yarn.lock ./
+COPY packages/app/package.json ./packages/app/
+COPY packages/backend/package.json ./packages/backend/
+#COPY plugins ./plugins
+
+# Install all dependencies (including devDependencies for dev mode)
+RUN yarn install
+
+# Expose backend port and Node.js inspector port
+EXPOSE 7007
+EXPOSE 9229
+
+# Start backend with hot-reload via backstage-cli
+# The frontend is served by the backend plugin-app-backend in dev mode
+CMD ["yarn", "workspace", "backend", "start"]

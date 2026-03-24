@@ -26,6 +26,7 @@ export const SidebarContent = NavContentBlueprint.make({
 
       return (
         <Sidebar>
+
           <SidebarLogo />
           <SidebarGroup label="Search" icon={<SearchIcon />} to="/search">
             <SidebarSearchModal />
@@ -38,7 +39,10 @@ export const SidebarContent = NavContentBlueprint.make({
             <SidebarScrollWrapper>
               {nav.rest({ sortBy: 'title' })}
             </SidebarScrollWrapper>
+            <SidebarItem icon={() => <MenuIcon />} to="rick-and-morty" text="Rick & Morty" />
+            <SidebarItem icon={() => <MenuIcon />} to="rick-and-morty-2" text="Rick & Morty 2" />
           </SidebarGroup>
+
           <SidebarSpace />
           <SidebarDivider />
           <NotificationsSidebarItem />
@@ -52,6 +56,7 @@ export const SidebarContent = NavContentBlueprint.make({
             {nav.take('page:user-settings')}
           </SidebarGroup>
         </Sidebar>
+
       );
     },
   },

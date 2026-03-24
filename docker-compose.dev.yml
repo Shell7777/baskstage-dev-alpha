@@ -1,0 +1,38 @@
+services:
+  backstage:
+    build:
+      context: .
+      dockerfile: packages/backend/Dockerfile.dev
+    container_name: backstage-dev
+
+    # Mount the entire repo into the container so hot-reload picks up changes.
+    # node_modules is kept as an anonymous volume (built inside the container)
+    # to avoid conflicts with the host's node_modules.
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/.yarn/cache
+      - /app/packages/app/node_modules
+      - /app/packages/backend/node_modules
+
+    ports:
+      - '7007:7007'   # Backstage backend & frontend
+      - '9229:9229'   # Node.js inspector (attach VS Code debugger here)
+
+    # Load secrets from .env (copy .env.example → .env and fill in values)
+    #env_file:
+    # - .env
+
+    environment:
+      - NODE_ENV=development
+
+    # Keep container alive on crash so you can read logs
+    restart: unless-stopped
+
+    # Health check — backend is ready when /api/catalog/entities responds
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:7007/healthcheck']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
